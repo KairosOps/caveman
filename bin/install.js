@@ -43,6 +43,7 @@ const MCP_SHRINK_PKG = 'caveman-shrink';
 // $CLAUDE_CONFIG_DIR (e.g. dotfiles repo) keeps working across platforms.
 const HOOK_FILES = [
   'package.json',
+  'settings-reader.js',
   'caveman-config.js',
   'caveman-activate.js',
   'caveman-mode-tracker.js',

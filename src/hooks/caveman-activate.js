@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { getDefaultMode, safeWriteFlag } = require('./caveman-config');
+const { readSettings } = require('./settings-reader');
 
 const claudeDir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 const flagPath = path.join(claudeDir, '.caveman-active');
@@ -113,8 +114,8 @@ if (skillContent) {
 // 3. Detect missing statusline config — nudge Claude to help set it up
 try {
   let hasStatusline = false;
-  if (fs.existsSync(settingsPath)) {
-    const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+  const settings = readSettings(settingsPath, { silent: true });
+  if (settings) {
     if (settings.statusLine) {
       hasStatusline = true;
     }

@@ -53,6 +53,22 @@ test('readSettings handles JSONC (comments + trailing commas)', () => {
   assert.deepEqual(SETTINGS.readSettings(p), { theme: 'dark', hooks: {} });
 });
 
+test('readSettings handles UTF-8 BOM before JSONC', () => {
+  const p = tmpFile('s.json', `\ufeff{
+  // Windows PowerShell may write UTF-8 with BOM
+  "statusLine": {
+    "type": "command",
+    "command": "bash /tmp/statusline.sh",
+  },
+}`);
+  assert.deepEqual(SETTINGS.readSettings(p), {
+    statusLine: {
+      type: 'command',
+      command: 'bash /tmp/statusline.sh',
+    },
+  });
+});
+
 test('readSettings returns {} for missing file', () => {
   assert.deepEqual(SETTINGS.readSettings('/nonexistent/path/xyz.json'), {});
 });

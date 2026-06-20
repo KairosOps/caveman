@@ -21,67 +21,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-
-// ── stripJsonComments ──────────────────────────────────────────────────────
-// Hand-rolled state machine. Tracks string state + backslash escape so a
-// comment-looking sequence inside a quoted string is left alone. Removes
-// trailing commas in a final pass — JSONC tolerates those, JSON.parse does not.
-function stripJsonComments(src) {
-  if (typeof src !== 'string') return src;
-  let out = '';
-  let i = 0;
-  const n = src.length;
-  let inString = false;
-  let stringChar = '';
-  let inLine = false;
-  let inBlock = false;
-  while (i < n) {
-    const c = src[i];
-    const next = i + 1 < n ? src[i + 1] : '';
-    if (inLine) {
-      if (c === '\n') { inLine = false; out += c; }
-      i++; continue;
-    }
-    if (inBlock) {
-      if (c === '*' && next === '/') { inBlock = false; i += 2; continue; }
-      i++; continue;
-    }
-    if (inString) {
-      out += c;
-      if (c === '\\') { if (i + 1 < n) { out += src[i + 1]; i += 2; continue; } }
-      if (c === stringChar) { inString = false; }
-      i++; continue;
-    }
-    if (c === '"' || c === "'") { inString = true; stringChar = c; out += c; i++; continue; }
-    if (c === '/' && next === '/') { inLine = true; i += 2; continue; }
-    if (c === '/' && next === '*') { inBlock = true; i += 2; continue; }
-    out += c; i++;
-  }
-  // Trailing-comma sweep — only outside strings, but stripping happened above
-  // so a regex over the comment-free output is safe.
-  return out.replace(/,(\s*[}\]])/g, '$1');
-}
-
-// ── readSettings ───────────────────────────────────────────────────────────
-// Try strict JSON first (fast path). On failure, strip comments and retry.
-// On total failure return `null` and warn — never silently overwrite a
-// malformed-but-recoverable file with `{}`.
-function readSettings(p) {
-  if (!fs.existsSync(p)) return {};
-  let raw;
-  try { raw = fs.readFileSync(p, 'utf8'); }
-  catch (e) {
-    process.stderr.write(`caveman: cannot read ${p}: ${e.message}\n`);
-    return null;
-  }
-  if (!raw.trim()) return {};
-  try { return JSON.parse(raw); } catch (_) { /* fall through to JSONC */ }
-  try { return JSON.parse(stripJsonComments(raw)); }
-  catch (e) {
-    process.stderr.write(`caveman: warning — ${p} is not valid JSON or JSONC: ${e.message}\n`);
-    return null;
-  }
-}
+const SETTINGS_READER = require('../../src/hooks/settings-reader');
 
 // ── writeSettings ──────────────────────────────────────────────────────────
 // Atomic write: temp file + rename. mode 0600 (settings often contains tokens).
@@ -296,8 +236,8 @@ function claudeConfigDir() {
 }
 
 module.exports = {
-  stripJsonComments,
-  readSettings,
+  stripJsonComments: SETTINGS_READER.stripJsonComments,
+  readSettings: SETTINGS_READER.readSettings,
   writeSettings,
   validateHookFields,
   hasCavemanHook,

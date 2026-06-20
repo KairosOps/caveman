@@ -150,6 +150,10 @@ def verify_synced_files() -> None:
         (ROOT / "bin" / "lib" / "settings.js").exists(),
         "bin/lib/settings.js missing — installer would crash on JSONC settings.json",
     )
+    ensure(
+        (ROOT / "src" / "hooks" / "settings-reader.js").exists(),
+        "src/hooks/settings-reader.js missing",
+    )
 
     print("Synced copies, caveman.skill zip, and installer entrypoints OK")
 
@@ -168,6 +172,7 @@ def verify_manifests_and_syntax() -> None:
         read_json(path)
 
     run(["node", "--check", "src/hooks/caveman-config.js"])
+    run(["node", "--check", "src/hooks/settings-reader.js"])
     run(["node", "--check", "src/hooks/caveman-activate.js"])
     run(["node", "--check", "src/hooks/caveman-mode-tracker.js"])
     run(["node", "--check", "bin/install.js"])
@@ -181,6 +186,8 @@ def verify_manifests_and_syntax() -> None:
     uninstall_sh = (ROOT / "src/hooks/uninstall.sh").read_text(encoding="utf-8")
     ensure("caveman-config.js" in install_sh, "install.sh missing caveman-config.js")
     ensure("caveman-config.js" in uninstall_sh, "uninstall.sh missing caveman-config.js")
+    ensure("settings-reader.js" in install_sh, "install.sh missing settings-reader.js")
+    ensure("settings-reader.js" in uninstall_sh, "uninstall.sh missing settings-reader.js")
 
     print("JSON manifests and JS/bash syntax OK")
 
@@ -193,6 +200,8 @@ def verify_powershell_static() -> None:
 
     ensure("caveman-config.js" in install_text, "install.ps1 missing caveman-config.js")
     ensure("caveman-config.js" in uninstall_text, "uninstall.ps1 missing caveman-config.js")
+    ensure("settings-reader.js" in install_text, "install.ps1 missing settings-reader.js")
+    ensure("settings-reader.js" in uninstall_text, "uninstall.ps1 missing settings-reader.js")
     ensure("caveman-statusline.ps1" in install_text, "install.ps1 missing statusline.ps1")
     ensure("caveman-statusline.ps1" in uninstall_text, "uninstall.ps1 missing statusline.ps1")
     ensure("-AsHashtable" not in install_text, "install.ps1 should stay compatible with Windows PowerShell 5.1")

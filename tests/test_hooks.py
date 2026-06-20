@@ -19,6 +19,8 @@ class HookScriptTests(unittest.TestCase):
             cwd=REPO_ROOT,
             env=env,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             capture_output=True,
             check=True,
         )
@@ -154,6 +156,62 @@ class HookScriptTests(unittest.TestCase):
             result = self.run_cmd(["node", "src/hooks/caveman-activate.js"], home)
 
             self.assertNotIn("STATUSLINE SETUP NEEDED", result.stdout)
+            self.assertEqual((claude_dir / ".caveman-active").read_text(), "full")
+
+    def test_activate_nudges_when_jsonc_settings_missing_statusline(self):
+        with tempfile.TemporaryDirectory(prefix="caveman-hooks-jsonc-missing-") as tmp:
+            home = Path(tmp)
+            claude_dir = home / ".claude"
+            claude_dir.mkdir(parents=True)
+            (claude_dir / "settings.json").write_text(
+                """
+// user settings
+{
+  "hooks": {},
+}
+""".lstrip()
+            )
+
+            result = self.run_cmd(["node", "src/hooks/caveman-activate.js"], home)
+
+            self.assertIn("STATUSLINE SETUP NEEDED", result.stdout)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual((claude_dir / ".caveman-active").read_text(), "full")
+
+    def test_activate_does_not_nudge_when_jsonc_statusline_exists(self):
+        with tempfile.TemporaryDirectory(prefix="caveman-hooks-jsonc-present-") as tmp:
+            home = Path(tmp)
+            claude_dir = home / ".claude"
+            claude_dir.mkdir(parents=True)
+            (claude_dir / "settings.json").write_text(
+                """
+{
+  // existing user statusline
+  "statusLine": {
+    "type": "command",
+    "command": "bash /tmp/my-statusline.sh",
+  },
+}
+""".lstrip()
+            )
+
+            result = self.run_cmd(["node", "src/hooks/caveman-activate.js"], home)
+
+            self.assertNotIn("STATUSLINE SETUP NEEDED", result.stdout)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual((claude_dir / ".caveman-active").read_text(), "full")
+
+    def test_activate_silently_treats_unreadable_settings_as_missing_statusline(self):
+        with tempfile.TemporaryDirectory(prefix="caveman-hooks-bad-settings-") as tmp:
+            home = Path(tmp)
+            claude_dir = home / ".claude"
+            claude_dir.mkdir(parents=True)
+            (claude_dir / "settings.json").write_text("{ not json")
+
+            result = self.run_cmd(["node", "src/hooks/caveman-activate.js"], home)
+
+            self.assertIn("STATUSLINE SETUP NEEDED", result.stdout)
+            self.assertEqual(result.stderr, "")
             self.assertEqual((claude_dir / ".caveman-active").read_text(), "full")
 
 
